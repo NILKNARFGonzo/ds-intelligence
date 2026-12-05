@@ -14,7 +14,7 @@ ASFLAGS := -g $(ARCH)
 LDFLAGS := -specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(TARGET).map
 LIBS := -lfat -lnds9 -lm
 
-HOST_GOALS := clean host-smoke models
+HOST_GOALS := clean host-smoke models regenerate-models
 ifneq ($(MAKECMDGOALS),)
 ifneq ($(filter-out $(HOST_GOALS),$(MAKECMDGOALS)),)
 else
@@ -37,19 +37,24 @@ endif
 .DEFAULT_GOAL := all
 
 MODEL_STAMP := $(BUILD)/models.stamp
+MODEL_FILES := $(wildcard models/runtime/*.bin)
 PACKAGE_DIR := $(BUILD)/package
 
-.PHONY: all clean models host-smoke package
+.PHONY: all clean models host-smoke package regenerate-models
 
-all: $(TARGET).nds
+all: package
 
 models: $(MODEL_STAMP)
 
-$(MODEL_STAMP): download_models.py convert_models.py requirements.txt
-	mkdir -p $(BUILD)
+$(MODEL_STAMP): Makefile $(MODEL_FILES)
+	mkdir -p $(BUILD)/models
+	cp $(MODEL_FILES) $(BUILD)/models/
+	touch $@
+
+regenerate-models:
 	python3 download_models.py
 	python3 convert_models.py
-	touch $@
+	cp build/models/*.bin models/runtime/
 
 $(BUILD):
 	mkdir -p $@
@@ -60,7 +65,6 @@ $(BUILD)/main.o: source/main.cpp | $(BUILD)
 $(TARGET).elf: $(OFILES)
 
 $(TARGET).nds: $(TARGET).elf
-$(TARGET).elf: $(MODEL_STAMP)
 
 package: $(TARGET).nds $(MODEL_STAMP)
 	mkdir -p $(PACKAGE_DIR)/ds-intelligence/models

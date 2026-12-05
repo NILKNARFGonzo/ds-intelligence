@@ -16,12 +16,14 @@ jobs:
       image: devkitpro/devkitarm:latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install DS and Python dependencies
+      - name: Install DS and Python smoke-test dependencies
         run: |
           dkp-pacman -S --noconfirm --needed nds-dev
           apt-get update
-          apt-get install -y python3 python3-pip
-          python3 -m pip install --break-system-packages -r requirements.txt
+          apt-get install -y g++ python3 python3-pip
+          python3 -m pip install --break-system-packages tokenizers
+      - name: Run host inference smoke tests
+        run: make host-smoke
       - name: Build ROM and flashcart package
         run: make package
       - uses: actions/upload-artifact@v4

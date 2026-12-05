@@ -22,7 +22,7 @@ def main():
         weights = MODEL_DIR / f"{model_name}-weights.bin"
         tokenizer = MODEL_DIR / f"{model_name}-tokenizer.bin"
         reference = Tokenizer.from_file(
-            str(ROOT / "source-models" / model_name / "tokenizer.json")
+            str(ROOT / "models" / "upstream" / model_name / "tokenizer.json")
         )
         for prompt in prompts:
             PROMPT.write_text(prompt, encoding="utf-8")

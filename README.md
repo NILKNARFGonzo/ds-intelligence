@@ -13,26 +13,26 @@ port, not a dependable assistant.
 
 ## Build
 
-Install devkitARM, Calico, libnds, libfat-nds, ndstool, and the Python
-packages in `requirements.txt`. Then run:
+Install devkitARM, Calico, libnds, libfat-nds, and ndstool. Then run:
 
 ```sh
 make package
 ```
 
-The build downloads the pinned Hugging Face weights, verifies their SHA-256,
-checks the bundled config/tokenizer files against their pinned hashes,
-quantizes the weights to int8, creates `ds-intelligence.nds`, and stages the
-flashcart layout in `build/package/`. A host inference smoke test can be run
-with:
+The build uses the checked-in int8 model files, creates
+`ds-intelligence.nds`, and stages the flashcart layout in `build/package/`.
+Install the `tokenizers` Python package to run host inference and tokenizer
+parity smoke tests:
 
 ```sh
 make host-smoke
 ```
 
-Conversion temporarily requires Python, NumPy, PyTorch, and safetensors. The
-upstream checkpoints and converted model files are not committed to this
-repository.
+Upstream checkpoints are not committed. To regenerate the checked-in runtime
+models, install the Python packages in `requirements.txt` and run
+`make regenerate-models`. The script downloads pinned checkpoints, verifies
+their SHA-256 hashes, checks the bundled config/tokenizer files, and converts
+the weights to int8.
 
 ## Flashcart setup
 
@@ -50,9 +50,10 @@ ds-intelligence/
     └── supra-mini-v6-1m-tokenizer.bin
 ```
 
-`make package` stages this directory layout under `build/package/`. To generate
-only the model files, run `make models`; they appear in `build/models/`. The
-app loads one selected model from `fat:/ds-intelligence/models/` at a time.
+Copy the contents of `build/package/` to the flashcart microSD card root.
+`make package` stages the layout; `make models` stages only the checked-in
+runtime model files in `build/models/`. The app loads one selected model from
+`fat:/ds-intelligence/models/` at a time.
 
 ## Controls
 

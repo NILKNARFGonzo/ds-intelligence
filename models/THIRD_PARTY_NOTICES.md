@@ -1,9 +1,11 @@
 # Model notices
 
-Model weights are fetched from the pinned Hugging Face revisions below and
-are distributed under Apache License 2.0 by their respective publishers.
-The pinned `config.json` and `tokenizer.json` files are included in
-[`upstream/`](upstream/) and verified by SHA-256 during downloads.
+Quantized runtime weights are included in [`runtime/`](runtime/) and are
+derived from the pinned Hugging Face model revisions below. Model files and
+the bundled configs and tokenizers are distributed under Apache License 2.0
+by their respective publishers. The pinned `config.json` and `tokenizer.json`
+files are included in [`upstream/`](upstream/) and verified by SHA-256 during
+model regeneration.
 
 | Model | Revision | Parameters | Architecture |
 |---|---|---:|---|
