@@ -1393,8 +1393,8 @@ void app_platform_init() {
     consoleInit(&g_touch_console, 0, BgType_Text4bpp, BgSize_T_256x256,
                 31, 0, true, true);
     consoleSelect(&g_main_console);
-    sysSetCartOwner(BUS_OWNER_ARM9);
-    sysSetCardOwner(BUS_OWNER_ARM9);
+    sysSetCartOwner(true);
+    sysSetCardOwner(true);
 }
 #endif
 
@@ -1424,22 +1424,22 @@ const char* ds_model_names[] = {
 const uint32_t ds_model_weight_offsets[] = {
     DS_ROM_MICROBANANA_WEIGHTS_OFFSET,
     DS_ROM_SUPRA2_NANO_WEIGHTS_OFFSET,
-    DS_ROM_SUPRA_MINI_WEIGHTS_OFFSET
+    DS_ROM_SUPRA_MINI_V6_1M_WEIGHTS_OFFSET
 };
 const uint32_t ds_model_weight_sizes[] = {
     DS_ROM_MICROBANANA_WEIGHTS_SIZE,
     DS_ROM_SUPRA2_NANO_WEIGHTS_SIZE,
-    DS_ROM_SUPRA_MINI_WEIGHTS_SIZE
+    DS_ROM_SUPRA_MINI_V6_1M_WEIGHTS_SIZE
 };
 const uint32_t ds_model_tokenizer_offsets[] = {
     DS_ROM_MICROBANANA_TOKENIZER_OFFSET,
     DS_ROM_SUPRA2_NANO_TOKENIZER_OFFSET,
-    DS_ROM_SUPRA_MINI_TOKENIZER_OFFSET
+    DS_ROM_SUPRA_MINI_V6_1M_TOKENIZER_OFFSET
 };
 const uint32_t ds_model_tokenizer_sizes[] = {
     DS_ROM_MICROBANANA_TOKENIZER_SIZE,
     DS_ROM_SUPRA2_NANO_TOKENIZER_SIZE,
-    DS_ROM_SUPRA_MINI_TOKENIZER_SIZE
+    DS_ROM_SUPRA_MINI_V6_1M_TOKENIZER_SIZE
 };
 const size_t ds_model_replies[] = {24, 24, 16};
 #endif
