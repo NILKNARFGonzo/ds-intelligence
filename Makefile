@@ -15,7 +15,7 @@ CFLAGS += -DDS -DARM9
 CXXFLAGS := $(CFLAGS) -std=gnu++11
 ASFLAGS := -g $(ARCH)
 LDFLAGS := -specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(TARGET).map
-LIBS := -lfat -lnds9 -lm
+LIBS := -lfilesystem -lfat -lnds9 -lm
 
 HOST_GOALS := clean host-smoke models regenerate-models
 ifneq ($(MAKECMDGOALS),)
@@ -41,6 +41,8 @@ endif
 
 MODEL_STAMP := $(BUILD)/models.stamp
 MODEL_FILES := $(wildcard models/runtime/*.bin)
+NITROFS_DIR := $(BUILD)/nitrofs
+NITROFS_STAMP := $(BUILD)/nitrofs.stamp
 PACKAGE_DIR := $(BUILD)/package
 
 .PHONY: all clean models host-smoke package regenerate-models
@@ -52,6 +54,11 @@ models: $(MODEL_STAMP)
 $(MODEL_STAMP): Makefile $(MODEL_FILES)
 	mkdir -p $(BUILD)/models
 	cp $(MODEL_FILES) $(BUILD)/models/
+	touch $@
+
+$(NITROFS_STAMP): $(MODEL_STAMP)
+	mkdir -p $(NITROFS_DIR)/models
+	cp $(BUILD)/models/*.bin $(NITROFS_DIR)/models/
 	touch $@
 
 regenerate-models:
@@ -67,13 +74,16 @@ $(BUILD)/main.o: source/main.cpp | $(BUILD)
 
 $(TARGET).elf: $(OFILES)
 
-$(TARGET).nds: $(TARGET).elf
-	ndstool -c $@ -9 $< $(_ARM7_ELF) -g $(GAME_CODE) $(MAKER_CODE) "$(GAME_HEADER_TITLE)" -b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE1);$(GAME_SUBTITLE2)"
+$(TARGET).nds: $(TARGET).elf $(NITROFS_STAMP)
+	ndstool -c $@ -9 $(TARGET).elf $(_ARM7_ELF) -d $(NITROFS_DIR) -g $(GAME_CODE) $(MAKER_CODE) "$(GAME_HEADER_TITLE)" -b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE1);$(GAME_SUBTITLE2)"
 
 package: $(TARGET).nds $(MODEL_STAMP)
-	mkdir -p $(PACKAGE_DIR)/ds-intelligence/models
+	mkdir -p $(PACKAGE_DIR)
 	cp $(TARGET).nds $(PACKAGE_DIR)/
-	cp $(BUILD)/models/*.bin $(PACKAGE_DIR)/ds-intelligence/models/
+	cp README.md $(PACKAGE_DIR)/
+	cp LICENSE $(PACKAGE_DIR)/
+	cp models/THIRD_PARTY_NOTICES.md $(PACKAGE_DIR)/
+	python3 verify_rom.py $(TARGET).nds
 
 host-smoke: $(MODEL_STAMP)
 	mkdir -p $(BUILD)

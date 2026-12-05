@@ -32,6 +32,7 @@
 #include <whb/proc.h>
 #elif defined(DS)
 #include <fat.h>
+#include <filesystem.h>
 #include <nds.h>
 #endif
 
@@ -1352,8 +1353,8 @@ void app_platform_init() {
     consoleInit(&g_touch_console, 0, BgType_Text4bpp, BgSize_T_256x256,
                 31, 0, true, true);
     consoleSelect(&g_main_console);
-    if (!fatInitDefault()) {
-        throw std::runtime_error("Could not mount the flashcart FAT filesystem");
+    if (!nitroFSInit(NULL)) {
+        throw std::runtime_error("Could not mount the ROM's embedded NitroFS filesystem");
     }
 }
 #endif
@@ -1781,10 +1782,10 @@ int main() {
             char model_path[128];
             char tokenizer_path[128];
             std::snprintf(model_path, sizeof(model_path),
-                          "fat:/ds-intelligence/models/%s-weights.bin",
+                          "nitro:/models/%s-weights.bin",
                           ds_model_files[selected_model]);
             std::snprintf(tokenizer_path, sizeof(tokenizer_path),
-                          "fat:/ds-intelligence/models/%s-tokenizer.bin",
+                          "nitro:/models/%s-tokenizer.bin",
                           ds_model_files[selected_model]);
             model.load_file(model_path);
             tokenizer.load(tokenizer_path);

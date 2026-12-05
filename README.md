@@ -13,14 +13,15 @@ port, not a dependable assistant.
 
 ## Build
 
-Install devkitARM, Calico, libnds, libfat-nds, and ndstool. Then run:
+Install devkitARM, Calico, libnds, libfilesystem, libfat-nds, and ndstool. Then run:
 
 ```sh
 make package
 ```
 
-The build uses the checked-in int8 model files, creates
-`ds-intelligence.nds`, and stages the flashcart layout in `build/package/`.
+The build uses the checked-in int8 model files, embeds them in the ROM's
+read-only NitroFS filesystem, creates `ds-intelligence.nds`, and stages the
+release files in `build/package/`.
 Install the `tokenizers` Python package to run host inference and tokenizer
 parity smoke tests:
 
@@ -36,24 +37,13 @@ the weights to int8.
 
 ## Flashcart setup
 
-Copy the output ROM and converted files to a flashcart microSD card:
+Copy `ds-intelligence.nds` to the flashcart microSD card. The models are
+embedded in the ROM; no separate model directory or model files are needed.
+`make package` stages the ROM, README, app license, and model notices in
+`build/package/`.
 
-```text
-ds-intelligence.nds
-ds-intelligence/
-└── models/
-    ├── microbanana-weights.bin
-    ├── microbanana-tokenizer.bin
-    ├── supra2-nano-weights.bin
-    ├── supra2-nano-tokenizer.bin
-    ├── supra-mini-v6-1m-weights.bin
-    └── supra-mini-v6-1m-tokenizer.bin
-```
-
-Copy the contents of `build/package/` to the flashcart microSD card root.
-`make package` stages the layout; `make models` stages only the checked-in
-runtime model files in `build/models/`. The app loads one selected model from
-`fat:/ds-intelligence/models/` at a time.
+The app mounts NitroFS at startup and loads the selected model from the ROM.
+Only one model is loaded into memory at a time.
 
 ## Controls
 
