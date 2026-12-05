@@ -31,9 +31,8 @@
 #include <vpad/input.h>
 #include <whb/proc.h>
 #elif defined(DS)
-#include <fat.h>
-#include <filesystem.h>
 #include <nds.h>
+#include "rom_assets.h"
 #endif
 
 #if defined(GEKKO) || defined(WIIU) || defined(DS)
@@ -179,6 +178,30 @@ private:
     size_t position_;
 };
 
+#ifdef DS
+void read_cartridge_asset(uint32_t offset, uint8_t* output, size_t size) {
+    const uint32_t flags =
+        CARD_DELAY1(0x1FFF) | CARD_DELAY2(0x3F) | CARD_CLK_SLOW |
+        CARD_WR | CARD_nRESET | CARD_SEC_CMD | CARD_SEC_DAT |
+        CARD_ACTIVATE | CARD_BLK_SIZE(1);
+    uint32_t scratch[0x200 / sizeof(uint32_t)];
+    while (size > 0) {
+        const size_t chunk = std::min<size_t>(size, 0x200);
+        uint32_t* destination = chunk == 0x200
+            ? reinterpret_cast<uint32_t*>(output)
+            : scratch;
+        cardParamCommand(CARD_CMD_DATA_READ, offset, flags, destination,
+                         sizeof(scratch) / sizeof(scratch[0]));
+        if (chunk < 0x200) {
+            std::memcpy(output, scratch, chunk);
+        }
+        offset += static_cast<uint32_t>(chunk);
+        output += chunk;
+        size -= chunk;
+    }
+}
+#endif
+
 struct Tokenizer {
     std::vector<std::string> tokens;
     std::unordered_map<uint32_t, MergeRule> merges;
@@ -201,6 +224,14 @@ struct Tokenizer {
         BinaryReader reader(data, size);
         load(reader);
     }
+
+#ifdef DS
+    void load_cartridge(uint32_t offset, uint32_t size) {
+        std::vector<uint8_t> bytes(size);
+        read_cartridge_asset(offset, &bytes[0], bytes.size());
+        load(&bytes[0], bytes.size());
+    }
+#endif
 
     void load(BinaryReader& reader) {
         char magic[4];
@@ -488,6 +519,15 @@ struct Model {
         }
         load(&owned_bytes[0], owned_bytes.size());
     }
+
+#ifdef DS
+    void load_cartridge(uint32_t offset, uint32_t size) {
+        if (size == 0) throw std::runtime_error("Weights file is empty");
+        owned_bytes.resize(size);
+        read_cartridge_asset(offset, &owned_bytes[0], owned_bytes.size());
+        load(&owned_bytes[0], owned_bytes.size());
+    }
+#endif
 
     void load(const uint8_t* data, size_t size) {
         BinaryReader reader(data, size);
@@ -1353,9 +1393,8 @@ void app_platform_init() {
     consoleInit(&g_touch_console, 0, BgType_Text4bpp, BgSize_T_256x256,
                 31, 0, true, true);
     consoleSelect(&g_main_console);
-    if (!nitroFSInit(NULL)) {
-        throw std::runtime_error("Could not mount the ROM's embedded NitroFS filesystem");
-    }
+    sysSetCartOwner(BUS_OWNER_ARM9);
+    sysSetCardOwner(BUS_OWNER_ARM9);
 }
 #endif
 
@@ -1382,10 +1421,25 @@ const char* ds_model_names[] = {
     "Supra2-Nano",
     "Supra-Mini-v6-1M"
 };
-const char* ds_model_files[] = {
-    "microbanana",
-    "supra2-nano",
-    "supra-mini-v6-1m"
+const uint32_t ds_model_weight_offsets[] = {
+    DS_ROM_MICROBANANA_WEIGHTS_OFFSET,
+    DS_ROM_SUPRA2_NANO_WEIGHTS_OFFSET,
+    DS_ROM_SUPRA_MINI_WEIGHTS_OFFSET
+};
+const uint32_t ds_model_weight_sizes[] = {
+    DS_ROM_MICROBANANA_WEIGHTS_SIZE,
+    DS_ROM_SUPRA2_NANO_WEIGHTS_SIZE,
+    DS_ROM_SUPRA_MINI_WEIGHTS_SIZE
+};
+const uint32_t ds_model_tokenizer_offsets[] = {
+    DS_ROM_MICROBANANA_TOKENIZER_OFFSET,
+    DS_ROM_SUPRA2_NANO_TOKENIZER_OFFSET,
+    DS_ROM_SUPRA_MINI_TOKENIZER_OFFSET
+};
+const uint32_t ds_model_tokenizer_sizes[] = {
+    DS_ROM_MICROBANANA_TOKENIZER_SIZE,
+    DS_ROM_SUPRA2_NANO_TOKENIZER_SIZE,
+    DS_ROM_SUPRA_MINI_TOKENIZER_SIZE
 };
 const size_t ds_model_replies[] = {24, 24, 16};
 #endif
@@ -1779,16 +1833,10 @@ int main() {
             Model model;
             Tokenizer tokenizer;
 #ifdef DS
-            char model_path[128];
-            char tokenizer_path[128];
-            std::snprintf(model_path, sizeof(model_path),
-                          "nitro:/models/%s-weights.bin",
-                          ds_model_files[selected_model]);
-            std::snprintf(tokenizer_path, sizeof(tokenizer_path),
-                          "nitro:/models/%s-tokenizer.bin",
-                          ds_model_files[selected_model]);
-            model.load_file(model_path);
-            tokenizer.load(tokenizer_path);
+            model.load_cartridge(ds_model_weight_offsets[selected_model],
+                                 ds_model_weight_sizes[selected_model]);
+            tokenizer.load_cartridge(ds_model_tokenizer_offsets[selected_model],
+                                     ds_model_tokenizer_sizes[selected_model]);
 #else
 #ifdef WIIU
             const char* model_names[] = {

@@ -15,7 +15,7 @@ CFLAGS += -DDS -DARM9
 CXXFLAGS := $(CFLAGS) -std=gnu++11
 ASFLAGS := -g $(ARCH)
 LDFLAGS := -specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(TARGET).map
-LIBS := -lfilesystem -lfat -lnds9 -lm
+LIBS := -lnds9 -lm
 
 HOST_GOALS := clean host-smoke models regenerate-models
 ifneq ($(MAKECMDGOALS),)
@@ -33,16 +33,18 @@ DEVKITARM ?= $(DEVKITPRO)/devkitARM
 LIBDIRS := $(DEVKITPRO)/libnds $(DEVKITPRO)/portlibs/nds $(DEVKITPRO)/portlibs/armv5te
 LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 CPPFLAGS += -I$(DEVKITPRO)/libnds/include -I$(DEVKITPRO)/portlibs/nds/include
+CPPFLAGS += -I$(BUILD)
 LD = $(CXX)
 include $(DEVKITARM)/ds_rules
 endif
 
 .DEFAULT_GOAL := all
+.DELETE_ON_ERROR:
 
 MODEL_STAMP := $(BUILD)/models.stamp
 MODEL_FILES := $(wildcard models/runtime/*.bin)
-NITROFS_DIR := $(BUILD)/nitrofs
-NITROFS_STAMP := $(BUILD)/nitrofs.stamp
+ROM_ASSETS_HEADER := $(BUILD)/rom_assets.h
+ROM_ASSETS_MANIFEST := $(BUILD)/rom_assets.json
 PACKAGE_DIR := $(BUILD)/package
 
 .PHONY: all clean models host-smoke package regenerate-models
@@ -56,10 +58,11 @@ $(MODEL_STAMP): Makefile $(MODEL_FILES)
 	cp $(MODEL_FILES) $(BUILD)/models/
 	touch $@
 
-$(NITROFS_STAMP): $(MODEL_STAMP)
-	mkdir -p $(NITROFS_DIR)/models
-	cp $(BUILD)/models/*.bin $(NITROFS_DIR)/models/
-	touch $@
+$(ROM_ASSETS_HEADER): generate_rom_assets.py $(MODEL_FILES) | $(BUILD)
+	python3 generate_rom_assets.py $(ROM_ASSETS_HEADER) $(ROM_ASSETS_MANIFEST)
+
+$(ROM_ASSETS_MANIFEST): $(ROM_ASSETS_HEADER)
+	@test -f $@ || python3 generate_rom_assets.py $(ROM_ASSETS_HEADER) $@
 
 regenerate-models:
 	python3 download_models.py
@@ -69,21 +72,22 @@ regenerate-models:
 $(BUILD):
 	mkdir -p $@
 
-$(BUILD)/main.o: source/main.cpp | $(BUILD)
+$(BUILD)/main.o: source/main.cpp $(ROM_ASSETS_HEADER) | $(BUILD)
 	$(CXX) -MMD -MP -MF $(BUILD)/main.d $(_EXTRADEFS) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 $(TARGET).elf: $(OFILES)
 
-$(TARGET).nds: $(TARGET).elf $(NITROFS_STAMP)
-	ndstool -c $@ -9 $(TARGET).elf $(_ARM7_ELF) -d $(NITROFS_DIR) -g $(GAME_CODE) $(MAKER_CODE) "$(GAME_HEADER_TITLE)" -b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE1);$(GAME_SUBTITLE2)"
+$(TARGET).nds: $(TARGET).elf $(ROM_ASSETS_MANIFEST) pack_rom.py
+	ndstool -c $@ -9 $(TARGET).elf $(_ARM7_ELF) -g $(GAME_CODE) $(MAKER_CODE) "$(GAME_HEADER_TITLE)" -b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE1);$(GAME_SUBTITLE2)"
+	python3 pack_rom.py $@ $(ROM_ASSETS_MANIFEST)
 
-package: $(TARGET).nds $(MODEL_STAMP)
+package: $(TARGET).nds
 	mkdir -p $(PACKAGE_DIR)
 	cp $(TARGET).nds $(PACKAGE_DIR)/
 	cp README.md $(PACKAGE_DIR)/
 	cp LICENSE $(PACKAGE_DIR)/
 	cp models/THIRD_PARTY_NOTICES.md $(PACKAGE_DIR)/
-	python3 verify_rom.py $(TARGET).nds
+	python3 verify_rom.py $(TARGET).nds $(ROM_ASSETS_MANIFEST)
 
 host-smoke: $(MODEL_STAMP)
 	mkdir -p $(BUILD)

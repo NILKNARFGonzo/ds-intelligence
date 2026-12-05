@@ -13,15 +13,14 @@ port, not a dependable assistant.
 
 ## Build
 
-Install devkitARM, Calico, libnds, libfilesystem, libfat-nds, and ndstool. Then run:
+Install devkitARM, Calico, libnds, and ndstool. Then run:
 
 ```sh
 make package
 ```
 
-The build uses the checked-in int8 model files, embeds them in the ROM's
-read-only NitroFS filesystem, creates `ds-intelligence.nds`, and stages the
-release files in `build/package/`.
+The build uses the checked-in int8 model files, appends them as raw cartridge
+data to `ds-intelligence.nds`, and stages the release files in `build/package/`.
 Install the `tokenizers` Python package to run host inference and tokenizer
 parity smoke tests:
 
@@ -38,12 +37,16 @@ the weights to int8.
 ## Flashcart setup
 
 Copy `ds-intelligence.nds` to the flashcart microSD card. The models are
-embedded in the ROM; no separate model directory or model files are needed.
+embedded in the ROM's cartridge data area; no filesystem or separate model
+files are needed.
 `make package` stages the ROM, README, app license, and model notices in
 `build/package/`.
 
-The app mounts NitroFS at startup and loads the selected model from the ROM.
-Only one model is loaded into memory at a time.
+The app reads the selected model directly from cartridge ROM using its fixed
+asset offset and size. The `.nds` image has a standard DS header, raw model
+data beginning at offset 1 MiB, and is padded to the next cartridge
+power-of-two capacity (8 MiB with the current model set). Only one model is
+loaded into memory at a time.
 
 ## Controls
 
