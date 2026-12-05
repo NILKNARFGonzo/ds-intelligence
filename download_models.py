@@ -46,7 +46,7 @@ def download(model_name, model):
         target = model_dir / filename
         url = (
             f"https://huggingface.co/{model['repo']}/resolve/"
-            f"{model['revision']}/{filename}?download=true&x=1"
+            f"{model['revision']}/{filename}?download=true"
         )
         if target.is_file():
             if filename == "model.safetensors" and sha256(target) != model["weights_sha256"]:
