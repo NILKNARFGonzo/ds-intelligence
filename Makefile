@@ -1,0 +1,81 @@
+TARGET := ds-intelligence
+BUILD := build
+SOURCES := source
+VPATH := $(SOURCES)
+OFILES := $(BUILD)/main.o
+DEPSDIR := .
+ARCH := -march=armv5te -mtune=arm946e-s -mthumb
+GAME_TITLE := DS Intelligence
+GAME_SUBTITLE1 := Tiny local language models
+GAME_SUBTITLE2 := https://github.com/NILKNARFGonzo/ds-intelligence
+HOST_CXX ?= c++
+
+CFLAGS := -g -O3 -Wall -Wextra -ffunction-sections -fdata-sections $(ARCH)
+CFLAGS += -DDS -DARM9
+CXXFLAGS := $(CFLAGS) -std=gnu++11
+ASFLAGS := -g $(ARCH)
+LDFLAGS := -specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(TARGET).map
+LIBS := -lfat -lnds9 -lm
+
+HOST_GOALS := clean host-smoke models
+ifneq ($(MAKECMDGOALS),)
+ifneq ($(filter-out $(HOST_GOALS),$(MAKECMDGOALS)),)
+NEEDS_DS_SDK := 1
+else
+HOST_ONLY := 1
+endif
+else
+NEEDS_DS_SDK := 1
+endif
+
+ifneq ($(HOST_ONLY),1)
+ifeq ($(strip $(DEVKITPRO)),)
+$(error Set DEVKITPRO to your devkitPro installation)
+endif
+DEVKITARM ?= $(DEVKITPRO)/devkitARM
+LIBDIRS := $(DEVKITPRO)/libnds $(DEVKITPRO)/portlibs/nds $(DEVKITPRO)/portlibs/armv5te
+LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
+CPPFLAGS += -I$(DEVKITPRO)/libnds/include -I$(DEVKITPRO)/portlibs/nds/include
+LD := $(CXX)
+include $(DEVKITARM)/ds_rules
+endif
+
+.DEFAULT_GOAL := all
+
+MODEL_STAMP := $(BUILD)/models.stamp
+PACKAGE_DIR := $(BUILD)/package
+
+.PHONY: all clean models host-smoke package
+
+all: $(TARGET).nds
+
+models: $(MODEL_STAMP)
+
+$(MODEL_STAMP): download_models.py convert_models.py requirements.txt
+	mkdir -p $(BUILD)
+	python3 download_models.py
+	python3 convert_models.py
+	touch $@
+
+$(BUILD):
+	mkdir -p $@
+
+$(OFILES): | $(BUILD)
+
+$(TARGET).elf: $(OFILES)
+
+$(TARGET).nds: $(TARGET).elf
+$(TARGET).elf: $(MODEL_STAMP)
+
+package: $(TARGET).nds $(MODEL_STAMP)
+	mkdir -p $(PACKAGE_DIR)/ds-intelligence/models
+	cp $(TARGET).nds $(PACKAGE_DIR)/
+	cp $(BUILD)/models/*.bin $(PACKAGE_DIR)/ds-intelligence/models/
+
+host-smoke: $(MODEL_STAMP)
+	mkdir -p $(BUILD)
+	$(HOST_CXX) -O2 -std=gnu++11 -o $(BUILD)/$(TARGET)-host source/main.cpp -lm
+	python3 test_smoke.py
+
+clean:
+	rm -rf $(BUILD) $(TARGET).elf $(TARGET).nds $(TARGET).map $(TARGET).lst

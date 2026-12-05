@@ -1,0 +1,6 @@
+/build/
+/source-models/
+/ds-intelligence.elf
+/ds-intelligence.nds
+/ds-intelligence.map
+__pycache__/
