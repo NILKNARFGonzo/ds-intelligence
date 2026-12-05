@@ -5,6 +5,9 @@ ARCH := -march=armv5te -mtune=arm946e-s -mthumb
 GAME_TITLE := DS Intelligence
 GAME_SUBTITLE1 := Tiny local language models
 GAME_SUBTITLE2 := https://github.com/NILKNARFGonzo/ds-intelligence
+GAME_CODE := DSAI
+MAKER_CODE := 01
+GAME_HEADER_TITLE := DS INTEL
 HOST_CXX ?= c++
 
 CFLAGS := -g -O3 -Wall -Wextra -ffunction-sections -fdata-sections $(ARCH)
@@ -65,6 +68,7 @@ $(BUILD)/main.o: source/main.cpp | $(BUILD)
 $(TARGET).elf: $(OFILES)
 
 $(TARGET).nds: $(TARGET).elf
+	ndstool -c $@ -9 $< $(_ARM7_ELF) -g $(GAME_CODE) $(MAKER_CODE) "$(GAME_HEADER_TITLE)" -b $(GAME_ICON) "$(GAME_TITLE);$(GAME_SUBTITLE1);$(GAME_SUBTITLE2)"
 
 package: $(TARGET).nds $(MODEL_STAMP)
 	mkdir -p $(PACKAGE_DIR)/ds-intelligence/models
