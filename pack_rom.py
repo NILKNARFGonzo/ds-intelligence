@@ -26,8 +26,15 @@ def main():
     if len(rom) < 0x200:
         raise SystemExit("ndstool produced an invalid NDS header")
     fnt_offset, fnt_size, fat_offset, fat_size = struct.unpack_from("<IIII", rom, 0x40)
-    if any((fnt_offset, fnt_size, fat_offset, fat_size)):
-        raise SystemExit("Base ROM unexpectedly contains a filesystem")
+    if not fnt_offset or fnt_size != 9 or not fat_offset or fat_size:
+        raise SystemExit("Base ROM contains more than ndstool's empty root directory")
+    if fnt_offset + fnt_size > len(rom):
+        raise SystemExit("Base ROM's empty directory table is out of bounds")
+    root_offset, first_file_id, parent_id = struct.unpack_from("<IHH", rom, fnt_offset)
+    if (root_offset, first_file_id, parent_id, rom[fnt_offset + 8]) != (8, 0, 1, 0):
+        raise SystemExit("Base ROM has unexpected files in its directory table")
+    rom[fnt_offset:fnt_offset + fnt_size] = b"\xFF" * fnt_size
+    struct.pack_into("<IIII", rom, 0x40, 0, 0, 0, 0)
 
     asset_base = manifest["asset_base"]
     if len(rom) > asset_base:
