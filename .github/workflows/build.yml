@@ -1,0 +1,30 @@
+name: Build DS package
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install DS and Python dependencies
+        run: |
+          dkp-pacman -S --noconfirm --needed nds-dev
+          apt-get update
+          apt-get install -y python3 python3-pip
+          python3 -m pip install --break-system-packages -r requirements.txt
+      - name: Build ROM and flashcart package
+        run: make package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ds-intelligence-package
+          path: build/package/
