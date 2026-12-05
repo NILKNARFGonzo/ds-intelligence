@@ -46,7 +46,7 @@ The app reads the selected model directly from cartridge ROM using its fixed
 asset offset and size. The `.nds` image has a standard DS header, raw model
 data beginning at offset 1 MiB, and is padded to the next cartridge
 power-of-two capacity (8 MiB with the current model set). Only one model is
-loaded into memory at a time.
+loaded into memory at a time. The header has no FNT/FAT filesystem tables.
 
 ## Controls
 
