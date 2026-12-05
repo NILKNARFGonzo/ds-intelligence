@@ -1,9 +1,6 @@
 TARGET := ds-intelligence
 BUILD := build
-SOURCES := source
-VPATH := $(SOURCES)
 OFILES := $(BUILD)/main.o
-DEPSDIR := .
 ARCH := -march=armv5te -mtune=arm946e-s -mthumb
 GAME_TITLE := DS Intelligence
 GAME_SUBTITLE1 := Tiny local language models
@@ -20,12 +17,9 @@ LIBS := -lfat -lnds9 -lm
 HOST_GOALS := clean host-smoke models
 ifneq ($(MAKECMDGOALS),)
 ifneq ($(filter-out $(HOST_GOALS),$(MAKECMDGOALS)),)
-NEEDS_DS_SDK := 1
 else
 HOST_ONLY := 1
 endif
-else
-NEEDS_DS_SDK := 1
 endif
 
 ifneq ($(HOST_ONLY),1)
@@ -36,7 +30,7 @@ DEVKITARM ?= $(DEVKITPRO)/devkitARM
 LIBDIRS := $(DEVKITPRO)/libnds $(DEVKITPRO)/portlibs/nds $(DEVKITPRO)/portlibs/armv5te
 LIBPATHS := $(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 CPPFLAGS += -I$(DEVKITPRO)/libnds/include -I$(DEVKITPRO)/portlibs/nds/include
-LD := $(CXX)
+LD = $(CXX)
 include $(DEVKITARM)/ds_rules
 endif
 
@@ -60,7 +54,8 @@ $(MODEL_STAMP): download_models.py convert_models.py requirements.txt
 $(BUILD):
 	mkdir -p $@
 
-$(OFILES): | $(BUILD)
+$(BUILD)/main.o: source/main.cpp | $(BUILD)
+	$(CXX) -MMD -MP -MF $(BUILD)/main.d $(_EXTRADEFS) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
 
 $(TARGET).elf: $(OFILES)
 
@@ -79,3 +74,5 @@ host-smoke: $(MODEL_STAMP)
 
 clean:
 	rm -rf $(BUILD) $(TARGET).elf $(TARGET).nds $(TARGET).map $(TARGET).lst
+
+-include $(BUILD)/main.d
