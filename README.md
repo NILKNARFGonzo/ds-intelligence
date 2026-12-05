@@ -20,8 +20,9 @@ packages in `requirements.txt`. Then run:
 make package
 ```
 
-The build downloads the pinned Hugging Face files, checks each weight file's
-SHA-256, quantizes them to int8, creates `ds-intelligence.nds`, and stages the
+The build downloads the pinned Hugging Face weights, verifies their SHA-256,
+checks the bundled config/tokenizer files against their pinned hashes,
+quantizes the weights to int8, creates `ds-intelligence.nds`, and stages the
 flashcart layout in `build/package/`. A host inference smoke test can be run
 with:
 

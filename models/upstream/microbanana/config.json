@@ -1,0 +1,26 @@
+{
+  "architectures": [
+    "MicroBananaForCausalLM"
+  ],
+  "attention_dropout": 0.0,
+  "auto_map": {
+    "AutoConfig": "configuration_microbanana.MicroBananaConfig",
+    "AutoModelForCausalLM": "modeling_microbanana.MicroBananaForCausalLM"
+  },
+  "bos_token_id": 0,
+  "dtype": "float32",
+  "eos_token_id": 0,
+  "hidden_size": 128,
+  "intermediate_size": 352,
+  "max_position_embeddings": 1024,
+  "model_type": "microbanana",
+  "num_attention_heads": 4,
+  "num_hidden_layers": 4,
+  "num_key_value_heads": 1,
+  "pad_token_id": 1,
+  "rms_norm_eps": 1e-05,
+  "rope_theta": 10000.0,
+  "tie_word_embeddings": true,
+  "transformers_version": "5.7.0",
+  "vocab_size": 1536
+}
